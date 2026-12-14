@@ -23,7 +23,7 @@ const PREVIEW_FAILURE_MESSAGES = {
   "tar-metadata-damaged": msg("The TAR metadata is damaged."),
   "archive-empty": msg("This archive has no readable entries."),
   "archive-entry-unavailable": msg("This archive entry is unavailable."),
-  "archive-entry-too-large": msg("Entry previews are limited to 10 MB."),
+  "archive-entry-too-large": msg("Entry previews are limited to 10 MB, or 50 MB for 3D models."),
   "disk-image-damaged": msg("This disk image is damaged."),
   "disk-image-unsupported": msg("Previews support disk images with an HFS+ volume."),
   "disk-image-apfs": msg("This disk image uses APFS, which cannot be previewed yet."),

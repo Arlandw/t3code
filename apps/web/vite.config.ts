@@ -146,6 +146,8 @@ const browserTestProject = {
       "jszip",
       "pdfjs-dist",
       "sql.js",
+      "three/addons/loaders/STLLoader.js",
+      "three/addons/loaders/OBJLoader.js",
       "tiff",
     ],
   },

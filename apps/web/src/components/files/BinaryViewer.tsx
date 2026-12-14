@@ -38,6 +38,7 @@ import { readBoundedDocument } from "./readBoundedDocument";
 import { previewDownloadFailure, type PreviewFailure } from "./previewFailure";
 import { previewErrorText, previewFailureText } from "./previewFailureMessages";
 
+const ModelFilePreview = lazy(() => import("./ModelFilePreview"));
 const SourcePreview = lazy(() => import("./ReadOnlySourcePreview"));
 type Archive = Extract<BinaryWorkerResult, { type: "archive" }>;
 type Database = Extract<BinaryWorkerResult, { type: "sqlite" }>;
@@ -89,14 +90,15 @@ function ArchiveFile(props: { readonly path: string; readonly bytes: Uint8Array<
     setUrl(image.url);
     return image.revoke;
   }, [props.bytes, props.path, kind]);
+  if (kind === "model")
+    return (
+      <Suspense fallback={<FileSurfaceLoading />}>
+        <ModelFilePreview bytes={props.bytes} name={props.path} sizeBytes={props.bytes.length} />
+      </Suspense>
+    );
   if (kind === "image")
     return url ? <PreviewImage key={url} src={url} name={props.path} /> : <FileSurfaceLoading />;
-  if (!text)
-    return (
-      <FileSurfaceFailure
-        message={gt`Only UTF-8 text and images can be opened inside an archive.`}
-      />
-    );
+  if (!text) return <FileSurfaceFailure message={gt`No preview for this file`} />;
   return (
     <>
       {text.truncated ? (

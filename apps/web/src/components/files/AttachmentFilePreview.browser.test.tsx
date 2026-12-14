@@ -90,6 +90,21 @@ import { ToastProvider } from "~/components/ui/toast";
 // Real worker imports and WASM initialization can exceed waitFor's default second
 // when the full browser project runs concurrently on CI.
 describe("bounded binary previews", () => {
+  it("rejects a truncated binary STL before allocating from its declared triangle count", async () => {
+    const bytes = new Uint8Array(134);
+    bytes.fill(255, 80, 84);
+    const file = new Blob([bytes]);
+    await using screen = await render(
+      <AttachmentFilePreview
+        name="broken.stl"
+        mimeType="application/octet-stream"
+        sizeBytes={file.size}
+        file={file}
+      />,
+    );
+    await expect.element(screen.getByText("This STL file has no readable mesh.")).toBeVisible();
+  });
+
   it("names archive folders whose paths have leading slashes, repeated slashes or ./", async () => {
     const bytes = new Uint8Array(4608);
     const write = (offset: number, value: string) =>
@@ -1282,4 +1297,37 @@ it.each([
       worker.terminate();
     }
   }
+});
+
+it("opens a CAD model inside a ZIP and returns to the same folder", async () => {
+  const zip = new JSZip();
+  zip.file(
+    "parts/panel.STL",
+    "solid panel\n facet normal 0 0 1\n outer loop\n vertex 0 0 0\n vertex 20 0 0\n vertex 0 25 0\n endloop\n endfacet\nendsolid panel",
+  );
+  zip.file(
+    "parts/test.obj",
+    "o lower\nv 0 0 0\nv 10 0 0\nv 0 15 0\nf 1 2 3\no upper\nv 0 0 5\nv 10 0 5\nv 0 15 5\nf 4 5 6\n",
+  );
+  const file = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
+  await using screen = await render(
+    <div className="flex h-screen w-full">
+      <AttachmentFilePreview
+        name="bundle.zip"
+        mimeType="application/zip"
+        sizeBytes={file.size}
+        file={file}
+      />
+    </div>,
+  );
+  await screen.getByText("parts", { exact: true }).click();
+  await screen.getByText("panel.STL", { exact: true }).click();
+  await expect.element(screen.getByText("X 20 · Y 25 · Z 0 mm")).toBeVisible();
+  const partsButton = screen.getByRole("button", { name: /^Parts / });
+  await expect.element(partsButton).not.toBeInTheDocument();
+  await screen.getByRole("button", { name: "Back to archive" }).click();
+  await screen.getByText("test.obj", { exact: true }).click();
+  await expect.element(screen.getByText("X 10 · Y 15 · Z 5 mm")).toBeVisible();
+  await partsButton.click();
+  await expect.element(page.getByRole("button", { name: "lower" })).toBeVisible();
 });

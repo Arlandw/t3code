@@ -197,6 +197,8 @@ Attached context—files, terminal excerpts, diff/file review comments, preview 
 
 Select any file chip in a draft or sent message to preview it (syntax-highlighted code/JSON, rendered/raw Markdown/HTML/CSV/TSV, audio playback, and ZIP folder browsing). Select **Load anyway** when a remote attachment exceeds the preview download limit.
 
+On web and desktop, open a 3D model file (STL, OBJ, 3MF, or GLB) from the workspace, an attachment, or an archive to inspect it in 3D. Drag to rotate, right-drag to pan, and scroll or pinch to zoom. Dimensions follow the file’s X, Y, and Z axes. STL and OBJ files don’t specify units.
+
 When a preview asks for a file password, enter it and select **Unlock**. T3 Code uses the password on your device. Web and desktop can unlock supported PDF, ZIP, Office, and OpenDocument files. The mobile app can unlock ZIP attachments, and Android can unlock PDFs. Ebooks protected by DRM need a compatible reader.
 
 ## Images and videos in messages

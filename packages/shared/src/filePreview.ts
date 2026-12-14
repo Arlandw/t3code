@@ -44,6 +44,7 @@ export type FilePreviewKind =
   | "markdown"
   | "mermaid"
   | "font"
+  | "model"
   | "archive"
   | "sqlite"
   | "docx"
@@ -68,6 +69,17 @@ export function filePreviewKind(
   const basename = name.split(/[\\/]/).at(-1) ?? "";
   const generic = !mime || GENERIC_MIME_TYPES.has(mime) || mime === "text/plain";
   const richDocuments = options?.richDocuments !== false;
+  // A 3MF package is a ZIP container, including when the OS only reports application/zip.
+  if (
+    richDocuments &&
+    (isWorkspaceModelPath(name) ||
+      mime === "model/stl" ||
+      mime === "application/sla" ||
+      mime === "model/obj" ||
+      mime === "model/gltf-binary" ||
+      mime === "model/3mf")
+  )
+    return "model";
   const office = richDocuments ? officePreviewKind(file) : null;
   if (office) return office;
   const binary = binaryPreviewKind(file);
@@ -253,6 +265,17 @@ const FONT_MIME_TYPE_BY_EXTENSION = new Map([
   [".woff2", "font/woff2"],
 ]);
 
+const MODEL_MIME_TYPE_BY_EXTENSION = new Map([
+  [".stl", "model/stl"],
+  [".obj", "model/obj"],
+  [".glb", "model/gltf-binary"],
+  [".3mf", "model/3mf"],
+]);
+
+export function isWorkspaceModelPath(path: string): boolean {
+  return /\.(stl|obj|glb|3mf)$/i.test(path);
+}
+
 export function isWorkspaceFontPreviewPath(path: string): boolean {
   return /\.(ttf|otf|woff2?)$/i.test(path);
 }
@@ -264,6 +287,7 @@ export function hostPreviewMimeTypeFromExtension(extension: string): string | nu
     audioMimeTypeFromExtension(extension) ??
     BROWSER_MIME_TYPE_BY_EXTENSION.get(extension.toLowerCase()) ??
     FONT_MIME_TYPE_BY_EXTENSION.get(extension.toLowerCase()) ??
+    MODEL_MIME_TYPE_BY_EXTENSION.get(extension.toLowerCase()) ??
     BINARY_MIME_TYPES.get(extension.toLowerCase()) ??
     (Object.hasOwn(OFFICE_MIME_TYPES, extension.toLowerCase().slice(1))
       ? OFFICE_MIME_TYPES[extension.toLowerCase().slice(1) as OfficePreviewKind]
@@ -291,6 +315,7 @@ export function isWorkspacePreviewEntryPath(path: string): boolean {
     isWorkspaceBrowserPreviewPath(path) ||
     isWorkspaceImagePreviewPath(path) ||
     isWorkspaceFontPreviewPath(path) ||
+    isWorkspaceModelPath(path) ||
     officePreviewKind({ name: path }) !== null ||
     binaryPreviewKind({ name: path }) !== null
   );

@@ -1,3 +1,4 @@
+import { isWorkspaceModelPath } from "@t3tools/shared/filePreview";
 import { previewUnlock } from "./previewUnlock";
 import type { Database } from "sql.js";
 
@@ -21,6 +22,8 @@ let tables: string[] = [];
 let files = new Map<string, Uint8Array<ArrayBuffer> | number>();
 let diskImage: DiskImageListing | null = null;
 let activeEntry: { readonly id: number; readonly controller: AbortController } | null = null;
+const entryLimit = (path: string) =>
+  isWorkspaceModelPath(path) ? BINARY_PREVIEW_MAX_BYTES : ARCHIVE_ENTRY_MAX_BYTES;
 const reply = (result: BinaryWorkerResult) => self.postMessage(result, { transfer: [] });
 const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
@@ -225,7 +228,7 @@ function tarEntries(bytes: Uint8Array<ArrayBuffer>) {
       if (directory) {
         files.delete(path);
         files.delete(path.replace(/\/+$/, ""));
-      } else files.set(path, linked ?? (size > ARCHIVE_ENTRY_MAX_BYTES ? size : content.slice()));
+      } else files.set(path, linked ?? (size > entryLimit(path) ? size : content.slice()));
     } else {
       files.delete(path);
     }
@@ -243,7 +246,7 @@ function tarEntries(bytes: Uint8Array<ArrayBuffer>) {
 function storedEntry(path: string) {
   const bytes = files.get(path);
   if (bytes === undefined) throw new PreviewError({ code: "archive-entry-unavailable" });
-  if (typeof bytes === "number" || bytes.length > ARCHIVE_ENTRY_MAX_BYTES)
+  if (typeof bytes === "number" || bytes.length > entryLimit(path))
     throw new PreviewError({ code: "archive-entry-too-large" });
   return bytes;
 }
@@ -263,7 +266,7 @@ async function handle(input: Exclude<BinaryWorkerRequest, { type: "unlock" }>, p
     const { signal } = current.controller;
     try {
       const bytes = diskImage
-        ? await diskImage.readFile(input.path, ARCHIVE_ENTRY_MAX_BYTES, signal)
+        ? await diskImage.readFile(input.path, entryLimit(input.path), signal)
         : storedEntry(input.path);
       if (!signal.aborted) reply({ type: "entry", id: input.id, path: input.path, bytes });
     } catch (cause) {

@@ -68,6 +68,8 @@ const OfficeFilePreview = lazy(() =>
   import("./OfficeFilePreview").then((module) => ({ default: module.OfficeFilePreview })),
 );
 
+const ModelFilePreview = lazy(() => import("./ModelFilePreview"));
+
 const FontFilePreview = lazy(() =>
   import("./FontFilePreview").then((module) => ({ default: module.FontFilePreview })),
 );
@@ -136,6 +138,7 @@ export function AttachmentFilePreview(props: {
   /** Shows the source only, for a host that owns the rendered view and its toggle. */
   sourceOnly?: boolean;
   threadRef?: ScopedThreadRef;
+  modelView?: { current: import("./cad/model").CameraView | null };
   origin?: string;
   onAttachFile?: AttachPreviewFile | undefined;
   onRemove?: () => void;
@@ -433,6 +436,17 @@ export function AttachmentFilePreview(props: {
       isLocalFile={isLocalFile}
       onRetry={() => setRevision((value) => value + 1)}
     />
+  ) : kind === "model" ? (
+    <Suspense fallback={<FileSurfaceLoading />}>
+      <ModelFilePreview
+        savedView={props.modelView}
+        key={`${url}:${revision}`}
+        src={url}
+        name={props.name}
+        sizeBytes={props.sizeBytes}
+        onRetry={() => setRevision((value) => value + 1)}
+      />
+    </Suspense>
   ) : kind === "font" ? (
     <Suspense fallback={<FileSurfaceLoading />}>
       <FontFilePreview src={url} name={props.name} />

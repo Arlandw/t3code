@@ -29,6 +29,7 @@ import {
   isWorkspaceAudioPreviewPath,
   isWorkspaceImagePreviewPath,
   isWorkspaceFontPreviewPath,
+  isWorkspaceModelPath,
   isWorkspaceVideoPreviewPath,
   officePreviewKind,
   binaryPreviewKind,
@@ -585,18 +586,22 @@ function WorkspaceDocumentPreview(props: {
   readonly refreshRevision: number;
   readonly actionsTarget: HTMLElement | null | undefined;
 }) {
+  // Request model bytes as attachment so older remote/desktop servers that predate model/* MIME types still serve them.
+  const model = isWorkspaceModelPath(props.name);
+  const modelView = useRef<import("./cad/model").CameraView | null>(null);
   const resource =
     props.draft && props.document
       ? {
           _tag: "draft-workspace-file" as const,
           cwd: props.workspaceRoot,
           path: props.absolutePath,
+          ...(model ? { disposition: "attachment" as const } : {}),
         }
       : {
           _tag: "media-file" as const,
           threadId: props.threadRef.threadId,
           path: props.absolutePath,
-          ...(props.document ? {} : { disposition: "attachment" as const }),
+          ...(props.document && !model ? {} : { disposition: "attachment" as const }),
         };
   const gt = useGT();
   // Drafts keep reloading on every workspace mutation, as before.
@@ -624,10 +629,12 @@ function WorkspaceDocumentPreview(props: {
   return (
     <AttachmentFilePreview
       key={`${revision}:${props.refreshRevision}`}
+      modelView={modelView}
       name={props.name}
       mimeType="application/octet-stream"
       sizeBytes={0}
       asset={{ environmentId: props.environmentId, resource }}
+      threadRef={props.threadRef}
       origin={gt({ context: "label for a file opened from the workspace" })`File`}
       sourceOnly={props.sourceOnly}
       actionsTarget={props.actionsTarget}
@@ -1553,6 +1560,7 @@ function FilePreviewPanelContent({
     ((isAudioPath && !isAudio) ||
       binaryPreviewKind({ name: relativePath }) !== null ||
       officePreviewKind({ name: relativePath }) !== null ||
+      isWorkspaceModelPath(relativePath) ||
       isWorkspaceFontPreviewPath(relativePath));
   const isHtml = relativePath !== null && !isPdf && isBrowserPreviewFile(relativePath);
   const isHostFile =

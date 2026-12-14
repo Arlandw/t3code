@@ -26,6 +26,10 @@ describe("workspace file previews", () => {
   });
 
   it.each([
+    ["stl", "model", "model/stl"],
+    ["obj", "model", "model/obj"],
+    ["glb", "model", "model/gltf-binary"],
+    ["3mf", "model", "model/3mf"],
     ["zip", "archive", "application/zip"],
     ["sqlite", "sqlite", "application/vnd.sqlite3"],
   ])("recognizes binary preview %s", (extension, kind, mimeType) => {
@@ -225,4 +229,17 @@ describe("attachment preview classification", () => {
       "// 中文注释\n",
     );
   });
+});
+
+it.each(["3mf", "OBJ", "glb", "STL"])("previews %s geometry from archive paths", (extension) => {
+  const name = "./parts/Bracket." + extension;
+  expect(filePreviewKind({ name })).toBe("model");
+  expect(
+    filePreviewKind({
+      name,
+      mimeType: extension === "3mf" ? "application/zip" : "application/octet-stream",
+    }),
+  ).toBe("model");
+  expect(filePreviewKind({ name: name + ".txt" })).toBe("text");
+  expect(filePreviewKind({ name }, { richDocuments: false })).not.toBe("model");
 });

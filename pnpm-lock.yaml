@@ -1533,6 +1533,9 @@ importers:
       tailwind-merge:
         specifier: ^3.4.0
         version: 3.6.0
+      three:
+        specifier: 0.180.0
+        version: 0.180.0
       tiff:
         specifier: 7.1.3
         version: 7.1.3
@@ -1579,6 +1582,9 @@ importers:
       '@types/sql.js':
         specifier: 1.4.11
         version: 1.4.11
+      '@types/three':
+        specifier: 0.180.0
+        version: 0.180.0
       '@types/use-sync-external-store':
         specifier: ^0.0.6
         version: 0.0.6

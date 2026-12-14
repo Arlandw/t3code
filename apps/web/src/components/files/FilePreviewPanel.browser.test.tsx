@@ -1074,3 +1074,52 @@ describe("source file highlight quoting", () => {
     );
   });
 });
+
+it("refreshes a CAD preview and preserves camera orientation", async () => {
+  using _settings = setup();
+  const model = (x: number) =>
+    URL.createObjectURL(new Blob(["v 0 0 0\nv " + x + " 0 0\nv 0 15 0\nf 1 2 3\n"]));
+  const first = model(10),
+    second = model(22);
+  try {
+    state.file = null;
+    state.assetUrl = {
+      _tag: "Success",
+      url: first,
+      expiresAt: Number.MAX_SAFE_INTEGER,
+      fileRevision: "first",
+    };
+    state.mintUrl.mockResolvedValue(first);
+    await using screen = await render(filePreview("part.obj", "a"));
+    await vi.waitFor(
+      () => expect(screen.container.textContent).toContain("X 10 · Y 15 · Z 0 mm"),
+      10000,
+    );
+    expect(state.assetResources).toContainEqual(
+      expect.objectContaining({ disposition: "attachment", path: "/workspace/part.obj" }),
+    );
+    const right = () => screen.container.querySelector<HTMLButtonElement>('[aria-label="Right"]')!;
+    const orientation = () => right().parentElement!.style.transform;
+    await vi.waitFor(() => expect(orientation()).toContain("matrix3d"));
+    const initial = orientation();
+    await act(() => right().click());
+    const rotated = orientation();
+    expect(rotated).not.toBe(initial);
+    state.assetUrl = {
+      _tag: "Success",
+      url: second,
+      expiresAt: Number.MAX_SAFE_INTEGER,
+      fileRevision: "second",
+    };
+    state.mintUrl.mockResolvedValue(second);
+    await screen.rerender(filePreview("part.obj", "b"));
+    await vi.waitFor(
+      () => expect(screen.container.textContent).toContain("X 22 · Y 15 · Z 0 mm"),
+      10000,
+    );
+    await vi.waitFor(() => expect(orientation()).toEqual(rotated));
+  } finally {
+    URL.revokeObjectURL(first);
+    URL.revokeObjectURL(second);
+  }
+});
